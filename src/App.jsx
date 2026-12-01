@@ -1742,15 +1742,28 @@ export default function App(){
   <div className="g2">
     <div className="card">
       <Hd>🏆 Ranking da equipe</Hd>
-      {calcB.map((b,i)=><div key={b.id} style={{marginBottom:13}}>
-        <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
-          <span style={{width:22,height:22,borderRadius:"50%",background:i===0?"#d97706":i===1?"#98a2b3":i===2?"#b45309":"#f2f4f7",color:i<3?"#fff":"#98a2b3",display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:700,flexShrink:0}}>{i+1}</span>
-          <BAv b={getB(b.id)} size={32} fs={13}/>
-          <div style={{flex:1,minWidth:0}}><div style={{fontWeight:600,fontSize:13}}>{b.nome.split(" ")[0]}</div><div style={{fontSize:11,color:"var(--ink-3)"}}>{b.ftot}pts · {b.atend} atend</div></div>
-          <div style={{textAlign:"right"}}><div style={{fontSize:15,fontWeight:700,color:b.cor}}>{R(b.totCBon)}</div><DB v={b.crescB}/></div>
-        </div>
-        <PB val={b.totCBon} max={maxC} cor={b.cor} pct={false}/>
-      </div>)}
+      <div style={{fontSize:10.5,color:"var(--ink-3)",marginBottom:12}}>Barra: comissão por linha — assinatura, avulso+extras, produtos e bônus.</div>
+      {calcB.map((b,i)=>{
+        const segs=[{v:b.cPote,c:"#d97706"},{v:b.cAv,c:"#3b5bfd"},{v:b.fPr,c:"#059669"},{v:b.bonTotal,c:"#7c3aed"}].filter(s=>s.v>0);
+        const totSeg=b.totCBon||1;
+        return <div key={b.id} style={{marginBottom:13}}>
+          <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
+            <span style={{width:22,height:22,borderRadius:"50%",background:i===0?"#d97706":i===1?"#98a2b3":i===2?"#b45309":"#f2f4f7",color:i<3?"#fff":"#98a2b3",display:"flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:700,flexShrink:0}}>{i+1}</span>
+            <BAv b={getB(b.id)} size={32} fs={13}/>
+            <div style={{flex:1,minWidth:0}}><div style={{fontWeight:600,fontSize:13}}>{b.nome.split(" ")[0]}</div><div style={{fontSize:11,color:"var(--ink-3)"}}>{b.ftot}pts · {b.atend} atend</div></div>
+            <div style={{textAlign:"right"}}><div style={{fontSize:15,fontWeight:700,color:b.cor}}>{R(b.totCBon)}</div><DB v={b.crescB}/></div>
+          </div>
+          <div style={{height:8,borderRadius:4,background:"var(--bd)",overflow:"hidden"}}>
+            <div style={{display:"flex",height:"100%",width:Math.min(100,(b.totCBon/maxC)*100)+"%"}}>
+              {segs.map((s,si)=><div key={si} style={{width:(s.v/totSeg*100)+"%",background:s.c}}/>)}
+            </div>
+          </div>
+        </div>;
+      })}
+      <div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:4}}>
+        {[["Assinatura","#d97706"],["Avulso+Extras","#3b5bfd"],["Produtos","#059669"],["Bônus","#7c3aed"]].map(([l,c])=>
+          <div key={l} style={{display:"flex",alignItems:"center",gap:5,fontSize:10.5,color:"var(--ink-3)"}}><span style={{width:8,height:8,borderRadius:2,background:c}}/>{l}</div>)}
+      </div>
     </div>
     {isDono&&(()=>{
       const partic=calcB.map(b=>{const bruto=tPote*b.pct+b.fAv+b.fEx+b.fPrBruto;return{...b,bruto,pctFat:fat>0?(bruto/fat)*100:0};}).sort((a,b2)=>b2.bruto-a.bruto);
@@ -2688,6 +2701,20 @@ export default function App(){
   const barbComVar=porBarbeiro.filter(b=>b.varB!=null);
   const maiorDeltaBarb=barbComVar.length?barbComVar.reduce((a,b)=>Math.abs(b.atual.totC-b.anterior.totC)>Math.abs(a.atual.totC-a.anterior.totC)?b:a):null;
   const chartData=porBarbeiro.map(b=>({nome:b.nome.split(" ")[0],Atual:b.atual.totC,Anterior:b.anterior.totC}));
+  function diasRangeFat(de,ate){
+    const dias=[];let d=de;
+    while(d<=ate){
+      const poteD=pote.filter(e=>e.dt===d).reduce((a,e)=>a+e.val,0);
+      const svcD=avul.filter(s=>s.dt===d).reduce((a,s)=>a+s.val*s.qt,0)+lote.filter(l=>l.dt===d).reduce((a,l)=>a+l.vb,0);
+      const extD=[...ext,...extAv].filter(e=>e.dt===d).reduce((a,e)=>a+e.val,0);
+      const prodD=prod.filter(p=>p.dt===d).reduce((a,p)=>a+p.val*p.qt,0);
+      dias.push({dt:d,tot:poteD+svcD+extD+prodD});
+      d=addDias(d,1);
+    }
+    return dias;
+  }
+  const heatDias=diasRangeFat(reunDe1,reunAte1);
+  const maxDia=Math.max(1,...heatDias.map(d=>d.tot));
   return <div style={{display:"flex",flexDirection:"column",gap:14}}>
     <div className="card">
       <Hd>Período</Hd>
@@ -2758,9 +2785,10 @@ export default function App(){
     <div className="card">
       <Hd>Por barbeiro</Hd>
       <div style={{overflowX:"auto"}}><table style={{width:"100%",borderCollapse:"collapse",fontSize:12,minWidth:520}}>
-        <thead><tr style={{borderBottom:"2px solid var(--bd-2)"}}>{["Barbeiro","Atual","Atend. atual","Nota atual","Anterior","Variação"].map(h=><th key={h} style={th}>{h}</th>)}</tr></thead>
+        <thead><tr style={{borderBottom:"2px solid var(--bd-2)"}}>{["#","Barbeiro","Atual","Atend. atual","Nota atual","Anterior","Variação"].map(h=><th key={h} style={th}>{h}</th>)}</tr></thead>
         <tbody>
-          {porBarbeiro.map(b=><tr key={b.id} style={{borderBottom:"1px solid var(--bd-2)"}}>
+          {porBarbeiro.map((b,i)=><tr key={b.id} style={{borderBottom:"1px solid var(--bd-2)"}}>
+            <td style={td}>{i<3?<span style={{width:20,height:20,borderRadius:"50%",background:i===0?"#d97706":i===1?"#98a2b3":"#b45309",color:"#fff",display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:10,fontWeight:700}}>{i+1}</span>:<span style={{color:"var(--ink-3)"}}>{i+1}</span>}</td>
             <td style={{...td,fontWeight:600}}><span style={{display:"flex",alignItems:"center",gap:6}}><BAv b={getB(b.id)} size={18} fs={9}/>{b.nome.split(" ")[0]}</span></td>
             <td style={{...td,fontWeight:700,color:b.cor}}>{R(b.atual.totC)}</td>
             <td style={td}>{b.atual.atend}</td>
@@ -2771,6 +2799,24 @@ export default function App(){
         </tbody>
       </table></div>
       <div style={{fontSize:10.5,color:"var(--ink-3)",marginTop:8}}>Valor é a comissão gerada no período (mesmo critério do relatório de Comissões), não o faturamento bruto do barbeiro. Nota é a média das notas de atendimento (avulso) do período, quando lançada.</div>
+    </div>
+
+    <div className="card">
+      <Hd>Continuidade de vendas — {dtBr(reunDe1)} a {dtBr(reunAte1)}</Hd>
+      <div style={{fontSize:11.5,color:"var(--ink-3)",marginBottom:12}}>Faturamento diário do período atual — quanto mais escuro, mais forte o dia.</div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:5}}>
+        {heatDias.map(d=>{
+          const op=d.tot>0?Math.max(0.12,Math.min(1,d.tot/maxDia)):0.06;
+          return <div key={d.dt} title={dtBr(d.dt)+" — "+R(d.tot)} style={{aspectRatio:"1",borderRadius:6,background:"#3b5bfd",opacity:op,display:"flex",alignItems:"center",justifyContent:"center",fontSize:9,color:op>0.55?"#fff":"var(--ink-3)"}}>{Number(d.dt.slice(-2))}</div>;
+        })}
+      </div>
+      <div style={{display:"flex",justifyContent:"flex-end",alignItems:"center",gap:6,marginTop:10,fontSize:10.5,color:"var(--ink-3)"}}>
+        <span>menos</span>
+        <span style={{width:11,height:11,borderRadius:3,background:"#3b5bfd",opacity:.15}}/>
+        <span style={{width:11,height:11,borderRadius:3,background:"#3b5bfd",opacity:.55}}/>
+        <span style={{width:11,height:11,borderRadius:3,background:"#3b5bfd",opacity:1}}/>
+        <span>mais</span>
+      </div>
     </div>
 
     <div className="card">
