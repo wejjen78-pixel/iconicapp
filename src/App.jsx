@@ -20,6 +20,7 @@ const VAPID_PUBLICA="BDRu0BVE2knfRY4OQ97MJRU8i2RjqYC5rjmxqAn26JUXLvOYQKnCtT-gOrJ
 // já virava o dia às 21h, lançando no dia seguinte.
 const hj=()=>new Date().toLocaleDateString("en-CA");
 const addDias=(dataStr,n)=>{const d=new Date(dataStr+"T12:00:00");d.setDate(d.getDate()+n);return d.toLocaleDateString("en-CA");};
+const addMeses=(dataStr,n)=>{const d=new Date(dataStr+"T12:00:00");d.setMonth(d.getMonth()+n);return d.toLocaleDateString("en-CA");};
 
 // ── COR DINÂMICA (vermelho → verde conforme % da meta) ────────────────────────
 function interpolateColor(a,b,t){const r=Math.round(a[0]+(b[0]-a[0])*t);const g=Math.round(a[1]+(b[1]-a[1])*t);const bl=Math.round(a[2]+(b[2]-a[2])*t);return`rgb(${r},${g},${bl})`;}
@@ -649,6 +650,12 @@ export default function App(){
   const[reunAte1,setReunAte1]=useState(hj());
   const[reunDe2,setReunDe2]=useState(addDias(hj(),-13));
   const[reunAte2,setReunAte2]=useState(addDias(hj(),-7));
+  // Aba Barbeiro: comparativo de comissão entre dois períodos (dia, semana ou
+  // livre) do mesmo barbeiro selecionado, vs. mês(es) anterior(es).
+  const[barbCompDe1,setBarbCompDe1]=useState(addDias(hj(),-6));
+  const[barbCompAte1,setBarbCompAte1]=useState(hj());
+  const[barbCompDe2,setBarbCompDe2]=useState(addDias(hj(),-13));
+  const[barbCompAte2,setBarbCompAte2]=useState(addDias(hj(),-7));
 
   function exportarBackup(){
     const dados={barbs,svcs,avul,ext,extAv,prod,pote,lote,assinD,assinV,vales,meta,metaCat,prodLst,estoque,niveis,metasBon,txB,txBar,cnpj,coaching,metaHist,horasTrab,auditLog,instaMeta,instaLancamentos,desafioPessoal,clt,custos,saldoAtual,diaPagAssin,diaPagAvulso,comisExcl,importHistory,profitPrem,profitItens,clientesInativos,_backup:new Date().toISOString()};
@@ -964,6 +971,7 @@ export default function App(){
   }
   const hist6=Array.from({length:6},(_,i)=>{let m2=mes-i,a2=ano;while(m2<0){m2+=12;a2-=1;}const d=computeMonthTotals(m2,a2);return{label:MESES[m2].slice(0,3)+"/"+String(a2).slice(2),m2,a2,...d};}).reverse();
   const histCat6=Array.from({length:6},(_,i)=>{let m2=mes-i,a2=ano;while(m2<0){m2+=12;a2-=1;}const d=computeMonthCategorias(m2,a2);return{label:MESES[m2].slice(0,3)+"/"+String(a2).slice(2),m2,a2,...d};}).reverse();
+  const hist12=Array.from({length:12},(_,i)=>{let m2=mes-i,a2=ano;while(m2<0){m2+=12;a2-=1;}const d=computeMonthTotals(m2,a2);return{label:MESES[m2].slice(0,3)+"/"+String(a2).slice(2),m2,a2,...d};}).reverse();
   const histRange=monthsBetween(histDe,histAte).map(({m,a})=>{const d=computeMonthTotals(m,a);return{label:MESES[m].slice(0,3)+"/"+String(a).slice(2),m,a,...d};});
   // Faturamento bruto dos últimos 6 meses (só para o gráfico do Dashboard).
   const fat6=Array.from({length:6},(_,i)=>{
@@ -2259,6 +2267,95 @@ export default function App(){
       <button className="btn bsm" onClick={addCoaching}>+ Adicionar observação</button>
       <div style={{marginTop:10}}>{coaching.filter(c=>c.bId===bAtSel.id).length===0?<div style={{color:"var(--ink-3)",textAlign:"center",padding:10}}>Nenhuma observação registrada.</div>:coaching.filter(c=>c.bId===bAtSel.id).sort((a,b2)=>b2.dt.localeCompare(a.dt)).map(c=><div key={c.id} className="row"><div style={{flex:1}}><div style={{fontSize:12}}>{c.texto}</div><div style={{fontSize:10,color:"var(--ink-3)",marginTop:2}}>{new Date(c.dt+"T12:00:00").toLocaleDateString("pt-BR")}</div></div><button className="bdel" onClick={()=>{setCoaching(cs=>cs.filter(x=>x.id!==c.id));excluirRemoto("coaching",[c.id]);}}>×</button></div>)}</div>
     </div>
+
+    {/* ── COMPARATIVO DE COMISSÃO ENTRE PERÍODOS ── */}
+    {(()=>{
+      function calcPeriodoBarb(de,ate){
+        const inR=d=>d>=de&&d<=ate;
+        const svcR=svcs.filter(s=>inR(s.dt));
+        const ftotGeral=svcR.reduce((a,s)=>a+(getFichasPorTipo(s.svc)*(s.qt||1)),0);
+        const ss=svcR.filter(s=>s.bId===bAtSel.id);
+        const ftot=ss.reduce((a,s)=>a+(getFichasPorTipo(s.svc)*(s.qt||1)),0);
+        const poteR=pote.filter(e=>inR(e.dt)).reduce((a,e)=>a+e.val,0);
+        const tx=(bAtSel.com!=null?bAtSel.com:txB)/100;
+        const pct=ftotGeral>0?ftot/ftotGeral:0;
+        const cPote=poteR*pct*tx;
+        const avB=avul.filter(s=>s.bId===bAtSel.id&&inR(s.dt));
+        const lotB=lote.filter(l=>l.bId===bAtSel.id&&inR(l.dt));
+        const fAv=avB.reduce((a,s)=>a+s.val*s.qt,0)+lotB.reduce((a,l)=>a+l.vb,0);
+        const exB=[...ext,...extAv].filter(e=>e.bId===bAtSel.id&&inR(e.dt));
+        const fEx=exB.reduce((a,e)=>a+e.val,0);
+        const cAv=(fAv+fEx)*tx;
+        const prB=prod.filter(p=>p.bId===bAtSel.id&&inR(p.dt));
+        const fPr=prB.reduce((a,p)=>{const pd=prodLst.find(x=>x.nome===p.prod);return a+p.val*p.qt*(pd?.comissao??0.20);},0);
+        return{cPote,cAv,fPr,totC:cPote+cAv+fPr,atend:avB.reduce((a,s)=>a+(s.qt||1),0)+lotB.length+exB.length};
+      }
+      const dtBr=d=>{try{return d.split("-").reverse().join("/");}catch(e){return d;}};
+      const c1=calcPeriodoBarb(barbCompDe1,barbCompAte1);
+      const c2=calcPeriodoBarb(barbCompDe2,barbCompAte2);
+      const varTot=c2.totC>0?((c1.totC-c2.totC)/c2.totC)*100:null;
+      const cats=[
+        {l:"Assinatura",c:"#d97706",v1:c1.cPote,v2:c2.cPote},
+        {l:"Avulso + Extras",c:"#3b5bfd",v1:c1.cAv,v2:c2.cAv},
+        {l:"Produtos",c:"#059669",v1:c1.fPr,v2:c2.fPr},
+      ].map(x=>({...x,dif:x.v1-x.v2,pct:x.v2>0?((x.v1-x.v2)/x.v2)*100:null}));
+      const anoBarb=hist12.map(h=>({label:h.label,total:h.perBarber.find(x=>x.id===bAtSel.id)?.total||0}));
+      return <>
+        <div className="card">
+          <Hd>📅 Comparar períodos — {bAtSel.nome.split(" ")[0]}</Hd>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap",marginBottom:14}}>
+            <button className="bg bsm" onClick={()=>{setBarbCompDe1(hj());setBarbCompAte1(hj());setBarbCompDe2(addDias(hj(),-1));setBarbCompAte2(addDias(hj(),-1));}}>Hoje vs. ontem</button>
+            <button className="bg bsm" onClick={()=>{setBarbCompDe1(addDias(hj(),-6));setBarbCompAte1(hj());setBarbCompDe2(addDias(hj(),-13));setBarbCompAte2(addDias(hj(),-7));}}>Semana atual vs. passada</button>
+            <button className="bg bsm" onClick={()=>{setBarbCompDe2(addMeses(barbCompDe1,-1));setBarbCompAte2(addMeses(barbCompAte1,-1));}}>vs. mês anterior</button>
+            <button className="bg bsm" onClick={()=>{setBarbCompDe2(addMeses(barbCompDe1,-2));setBarbCompAte2(addMeses(barbCompAte1,-2));}}>vs. 2 meses atrás</button>
+            <button className="bg bsm" onClick={()=>{setBarbCompDe2(addMeses(barbCompDe1,-3));setBarbCompAte2(addMeses(barbCompAte1,-3));}}>vs. 3 meses atrás</button>
+          </div>
+          <div className="g2">
+            <div><span className="lbl">Período atual</span><div style={{display:"flex",gap:6}}>
+              <input type="date" className="inp" value={barbCompDe1} onChange={e=>setBarbCompDe1(e.target.value)}/>
+              <input type="date" className="inp" value={barbCompAte1} onChange={e=>setBarbCompAte1(e.target.value)}/>
+            </div></div>
+            <div><span className="lbl">Período de comparação</span><div style={{display:"flex",gap:6}}>
+              <input type="date" className="inp" value={barbCompDe2} onChange={e=>setBarbCompDe2(e.target.value)}/>
+              <input type="date" className="inp" value={barbCompAte2} onChange={e=>setBarbCompAte2(e.target.value)}/>
+            </div></div>
+          </div>
+        </div>
+
+        <div className="card">
+          <Hd>Comissão de {bAtSel.nome.split(" ")[0]} — {dtBr(barbCompDe1)} a {dtBr(barbCompAte1)}</Hd>
+          <div style={{fontSize:11.5,color:"var(--ink-3)",marginBottom:12}}>Comparado com {dtBr(barbCompDe2)} a {dtBr(barbCompAte2)}.</div>
+          <div className="g3" style={{marginBottom:12}}>
+            <KPI lbl="Comissão no período" val={R(c1.totC)} cor={bAtSel.cor}/>
+            <KPI lbl="Período de comparação" val={R(c2.totC)}/>
+            <KPI lbl="Variação" val={varTot==null?"—":(varTot>=0?"+":"")+varTot.toFixed(1)+"%"} cor={varTot==null?undefined:varTot>=0?"#059669":"#dc2626"}/>
+          </div>
+          <div style={{display:"flex",flexDirection:"column",gap:10}}>
+            {cats.map(c=><div key={c.l} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 0",borderBottom:"1px solid var(--bd)"}}>
+              <div style={{display:"flex",alignItems:"center",gap:8}}><span style={{width:9,height:9,borderRadius:3,background:c.c,flexShrink:0}}/><span style={{fontSize:13,fontWeight:600}}>{c.l}</span></div>
+              <div style={{textAlign:"right"}}>
+                <div style={{fontSize:13,fontWeight:700,color:c.dif>=0?"#059669":"#dc2626"}}>{c.dif>=0?"▲ acima":"▼ abaixo"} {R(Math.abs(c.dif))} do período anterior</div>
+                <div style={{fontSize:10.5,color:"var(--ink-3)"}}>{R(c.v2)} → {R(c.v1)}{c.pct!=null?" ("+(c.pct>=0?"+":"")+c.pct.toFixed(1)+"%)":""}</div>
+              </div>
+            </div>)}
+          </div>
+        </div>
+
+        <div className="card">
+          <Hd>📈 Comparativo anual — {bAtSel.nome.split(" ")[0]}</Hd>
+          <div style={{fontSize:11.5,color:"var(--ink-3)",marginBottom:8}}>Comissão total por mês, para acompanhar o crescimento de um mês para o outro.</div>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={anoBarb} margin={{top:8,right:4,left:-18,bottom:0}} barCategoryGap="26%">
+              <CartesianGrid strokeDasharray="4 4" stroke="var(--bd)" vertical={false}/>
+              <XAxis dataKey="label" tick={{fill:"var(--ink-3)",fontSize:10.5}} tickLine={false} axisLine={false}/>
+              <YAxis tick={{fill:"var(--ink-3)",fontSize:10.5}} tickLine={false} axisLine={false} tickFormatter={v=>v>0?Math.round(v/1000)+"k":""}/>
+              <Tooltip content={<CT/>} cursor={{fill:"#3b5bfd0d"}}/>
+              <Bar dataKey="total" fill={bAtSel.cor} radius={[6,6,0,0]} maxBarSize={40}/>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </>;
+    })()}
   </>}
   {(()=>{
     const CATS=[["corte","Corte"],["barba","Barba"],["cortebarba","Corte+Barba"],["acabbarba","Acab. Barba"],["pezinho","Pézinho"]];
