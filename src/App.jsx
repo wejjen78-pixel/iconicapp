@@ -2123,6 +2123,19 @@ export default function App(){
       <div style={{padding:"8px 12px",background:"#1a1a2e",borderRadius:11,display:"flex",justifyContent:"space-between",alignItems:"center"}}><span style={{fontSize:13,fontWeight:700,color:"#fff"}}>LÍQUIDO A RECEBER</span><span style={{fontSize:18,fontWeight:800,color:"#7c93ff"}}>{R(bAtSel.cLiq)}</span></div>
       <button className="btn bsm" style={{background:"#dc2626",marginTop:10}} onClick={()=>limparTudoBarbeiro(bAtSel.id)}>🗑 Excluir tudo de {bAtSel.nome.split(" ")[0]}</button>
     </div>
+
+    {/* ── PROJEÇÃO DO MÊS ── */}
+    <div className="card" style={{borderLeft:"4px solid "+pctColor(bAtSel.pctM)}}>
+      <Hd>🔮 Projeção do mês — {bAtSel.nome.split(" ")[0]}</Hd>
+      <div className="g3" style={{marginBottom:12}}>
+        <KPI lbl="Projeção no ritmo atual" val={R(bAtSel.projB)} cor={bAtSel.projB>=bAtSel.metaB?"#059669":"#dc2626"}/>
+        <KPI lbl="Meta do mês" val={R(bAtSel.metaB)}/>
+        <KPI lbl={bAtSel.projB>=bAtSel.metaB?"Sobra projetada":"Falta projetada"} val={R(Math.abs(bAtSel.projB-bAtSel.metaB))} cor={bAtSel.projB>=bAtSel.metaB?"#059669":"#dc2626"}/>
+      </div>
+      <PB val={bAtSel.totC} max={bAtSel.metaB} cor={pctColor(bAtSel.pctM)} pct lbl={"Realizado: "+R(bAtSel.totC)+" ("+bAtSel.pctM.toFixed(0)+"%)"} lg/>
+      <div style={{fontSize:11,color:"var(--ink-3)",marginTop:8}}>{bAtSel.faltaB>0?"Falta "+R(bAtSel.faltaB)+" para a meta — precisa de "+R(bAtSel.vPD)+"/dia nos dias que restam no mês.":"🎉 Meta do mês já batida."}</div>
+    </div>
+
     <div className="g2">
     {(()=>{
       // Os lançamentos entram às 6:00 do dia seguinte: usa o último dia lançado
