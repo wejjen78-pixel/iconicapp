@@ -2013,16 +2013,29 @@ export default function App(){
   const grpAvMeu=b.avB.reduce((a,s)=>{const k=s.svc;if(!a[k])a[k]={svc:k,qt:0};a[k].qt+=(s.qt||1);return a;},{});
   const avListMeu=Object.values(grpAvMeu).sort((a,b2)=>b2.qt-a.qt);const totalAvMeu=avListMeu.reduce((a,g)=>a+g.qt,0);
   const evoChart=hist6.map(h=>({label:h.label,total:h.perBarber.find(x=>x.id===b.id)?.total||0}));
+  const metaDiaB=b.metaB/dim;
+  const ritmoB=metaDiaB*dAt>0?((b.totC/(metaDiaB*dAt))*100)-100:0;
   return <div style={{display:"flex",flexDirection:"column",gap:14}}>
-  <div className="card" style={{borderLeft:"4px solid "+b.cor}}>
-    <div style={{display:"flex",alignItems:"center",gap:14,marginBottom:14,flexWrap:"wrap"}}>
-      <BAv b={getB(b.id)} size={60} fs={22}/>
-      <div style={{flex:1}}><div style={{fontWeight:700,fontSize:17}}>{b.nome}</div><div style={{fontSize:12,color:"var(--ink-3)"}}>{"#"+meuRk+" ranking · "+MESES[mes]+(b.nvAt?" · "+b.nvAt.icon+" "+b.nvAt.nome:"")}{b.notaMedia!=null?" · ⭐"+b.notaMedia.toFixed(1):""}</div></div>
-      <div style={{textAlign:"right"}}><div style={{fontSize:26,fontWeight:800,color:b.cor}}>{R(b.totCBon)}</div></div>
+  {/* ── RESUMO DO MÊS (mesmo padrão do Dashboard, com projeção automática) ── */}
+  <HeroStat lbl={b.nome+" · "+MESES[mes]+" "+ano} val={R(b.totCBon)} delta={b.crescB}>
+    <div style={{display:"flex",alignItems:"center",gap:10,marginTop:10,flexWrap:"wrap"}}>
+      <BAv b={getB(b.id)} size={36} fs={14}/>
+      <div style={{fontSize:12,color:"#8a97b8"}}>{"#"+meuRk+" ranking"+(b.nvAt?" · "+b.nvAt.icon+" "+b.nvAt.nome:"")}{b.notaMedia!=null?" · ⭐"+b.notaMedia.toFixed(1):""}</div>
     </div>
-    <PB val={b.totC} max={b.metaB} cor={pctColor(b.pctM)} pct lbl={"Meta: "+R(b.metaB)} lg/>
-    {b.pctM>=100&&<div className="celebrate" style={{marginTop:10,padding:"10px 14px",background:"linear-gradient(135deg,#059669,#0284c7)",borderRadius:11,textAlign:"center",color:"#fff",fontWeight:700,fontSize:13}}>🎉 Meta do mês batida! Parabéns.</div>}
-  </div>
+    <div style={{fontSize:12,color:"#8a97b8",marginTop:4}}>de {R(b.metaB)} de meta</div>
+    <div style={{marginTop:16}}><div style={{background:"#ffffff1a",borderRadius:4,height:8}}><div style={{height:8,borderRadius:4,width:Math.min(100,b.pctM)+"%",background:b.pctM>=100?"#4ade80":"var(--pri-lt)",transition:"width .8s"}}/></div></div>
+    <div className="g4" style={{marginTop:16}}>
+      {[{l:"Falta para a meta",v:b.faltaB===0?"✓ Meta batida":R(b.faltaB),c:b.faltaB===0?"#4ade80":"#f87171"},
+        {l:"Projeção do mês",v:R(b.projB),c:b.projB>=b.metaB?"#4ade80":"#fbbf24"},
+        {l:"Ritmo",v:(ritmoB>=0?"+":"−")+Math.abs(ritmoB).toFixed(1)+"%",c:ritmoB>=0?"#4ade80":"#f87171"},
+        {l:"Meta por dia",v:R(metaDiaB),c:"#fff"}].map((k,i)=>
+        <div key={i} style={{padding:"11px 13px",background:"#ffffff0d",border:"1px solid #ffffff14",borderRadius:11}}>
+          <div style={{fontSize:10,color:"#8a97b8",fontWeight:600,textTransform:"uppercase",letterSpacing:".06em"}}>{k.l}</div>
+          <div style={{fontSize:17,fontWeight:800,color:k.c,marginTop:4}}>{k.v}</div>
+        </div>)}
+    </div>
+    {b.pctM>=100&&<div className="celebrate" style={{marginTop:12,padding:"10px 14px",background:"linear-gradient(135deg,#059669,#0284c7)",borderRadius:11,textAlign:"center",color:"#fff",fontWeight:700,fontSize:13}}>🎉 Meta do mês batida! Parabéns.</div>}
+  </HeroStat>
   {(()=>{
     const qtAv=b.avB.reduce((a,s)=>a+(s.qt||1),0)+b.lotB.length;
     const comTot=b.cAv;
