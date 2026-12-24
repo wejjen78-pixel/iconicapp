@@ -1248,7 +1248,12 @@ export default function App(){
       const tx=(b.com!=null?b.com:txB)/100;const pct=tF>0?fichasB(b.id)/tF:0;
       const fich=doDia(svcs).reduce((t,s)=>t+(s.qt||1),0);
       const av=doDia(avul);const ex=[...doDia(ext),...doDia(extAv)];const pr=doDia(prod);const lt=doDia(lote);
-      const realizado=av.reduce((t,s)=>t+s.val*(s.qt||1),0)+ex.reduce((t,e)=>t+(+e.val||0),0)+pr.reduce((t,p)=>t+p.val*(p.qt||1),0)+lt.reduce((t,l)=>t+(+l.vb||0),0)+poteDia*pct*tx;
+      // Comissão de verdade (mesma lógica do calcB/Dashboard): avulso+extras+lotes pela
+      // taxa de comissão do barbeiro, produtos pela comissão cadastrada de cada um,
+      // assinatura pela fatia de fichas — nunca o valor bruto cobrado do cliente.
+      const brutoAvEx=av.reduce((t,s)=>t+s.val*(s.qt||1),0)+ex.reduce((t,e)=>t+(+e.val||0),0)+lt.reduce((t,l)=>t+(+l.vb||0),0);
+      const comProd=pr.reduce((t,p)=>{const pd=prodLst.find(x=>x.nome===p.prod);return t+p.val*(p.qt||1)*(pd?.comissao??0.20);},0);
+      const realizado=poteDia*pct*tx+brutoAvEx*tx+comProd;
       const qAv=av.reduce((t,s)=>t+(s.qt||1),0);const atend=fich+qAv;const qEx=ex.length;const qPr=pr.reduce((t,p)=>t+(p.qt||1),0);
       return{bId:b.id,nome:b.nome,realizado:r2(realizado),metaDia:r2((b.meta||7000)/dimD),atend,fichas:fich,avulsos:qAv,extras:qEx,produtos:qPr,semVenda:Math.max(0,atend-qEx-qPr)};
     }).filter(r=>r.atend||r.realizado);
