@@ -2092,29 +2092,47 @@ export default function App(){
 {/* ─── BARBEIRO ─── */}
 {aba==="barb"&&isDono&&<div style={{display:"flex",flexDirection:"column",gap:14}}>
   <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{barbs.map(b=><button key={b.id} className={"bg"+(barbSel===b.id?" on":"")} style={{borderColor:barbSel===b.id?b.cor:"var(--bd)",color:barbSel===b.id?b.cor:"#555",display:"flex",alignItems:"center",gap:6}} onClick={()=>setBarbSel(b.id)}><BAv b={b} size={22} fs={10}/>{b.nome.split(" ")[0]}</button>)}</div>
-  {bAtSel&&<>
-    <div className="card" style={{borderLeft:"4px solid "+bAtSel.cor}}>
-      <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:12,flexWrap:"wrap"}}>
-        <div style={{position:"relative",flexShrink:0}}><BAv b={getB(bAtSel.id)} size={60} fs={24}/><label style={{position:"absolute",bottom:0,right:0,background:"#3b5bfd",color:"#fff",borderRadius:"50%",width:20,height:20,display:"flex",alignItems:"center",justifyContent:"center",cursor:fotoUp===bAtSel.id?"wait":"pointer",fontSize:10,border:"2px solid #fff"}}>{fotoUp===bAtSel.id?"⏳":"📷"}<input type="file" accept="image/*" disabled={fotoUp===bAtSel.id} style={{display:"none"}} onChange={e=>uploadFoto(bAtSel.id,e)}/></label></div>
-        <div style={{flex:1}}><div style={{fontWeight:700,fontSize:16}}>{bAtSel.nome}</div><div style={{fontSize:12,color:"var(--ink-3)"}}>{bAtSel.ftot}pts · 🔥{bAtSel.streak}d{bAtSel.notaMedia!=null?" · ⭐"+bAtSel.notaMedia.toFixed(1)+" nota média":""}</div></div>
-        <div style={{textAlign:"right"}}>
-          <div style={{fontSize:22,fontWeight:700,color:bAtSel.cor}}>{R(bAtSel.totCBon)}</div>
+  {bAtSel&&(()=>{
+    const metaDiaB=bAtSel.metaB/dim;
+    const ritmoB=metaDiaB*dAt>0?((bAtSel.totC/(metaDiaB*dAt))*100)-100:0;
+    return <>
+    {/* ── RESUMO DO MÊS DO BARBEIRO (mesmo padrão do Dashboard, com projeção automática) ── */}
+    <HeroStat lbl={bAtSel.nome+" · "+MESES[mes]+" "+ano} val={R(bAtSel.totCBon)} delta={bAtSel.crescB}>
+      <div style={{display:"flex",alignItems:"center",gap:10,marginTop:10,flexWrap:"wrap"}}>
+        <div style={{position:"relative",flexShrink:0}}><BAv b={getB(bAtSel.id)} size={40} fs={15}/><label style={{position:"absolute",bottom:-2,right:-2,background:"#3b5bfd",color:"#fff",borderRadius:"50%",width:16,height:16,display:"flex",alignItems:"center",justifyContent:"center",cursor:fotoUp===bAtSel.id?"wait":"pointer",fontSize:8,border:"2px solid #131a2c"}}>{fotoUp===bAtSel.id?"⏳":"📷"}<input type="file" accept="image/*" disabled={fotoUp===bAtSel.id} style={{display:"none"}} onChange={e=>uploadFoto(bAtSel.id,e)}/></label></div>
+        <div style={{fontSize:12,color:"#8a97b8"}}>{bAtSel.ftot}pts · 🔥{bAtSel.streak}d{bAtSel.notaMedia!=null?" · ⭐"+bAtSel.notaMedia.toFixed(1)+" nota média":""}</div>
+        <div style={{marginLeft:"auto"}}>
           {(()=>{
             const proprio=getB(bAtSel.id)?.com!=null;
             if(!editCom)return <button onClick={()=>setEditCom(true)} title="Alterar a comissão deste barbeiro"
-              style={{background:"none",border:"none",cursor:"pointer",padding:0,marginTop:2,fontSize:11,color:proprio?"#3b5bfd":"#98a2b3",fontWeight:proprio?700:500}}>
+              style={{background:"none",border:"none",cursor:"pointer",padding:0,fontSize:11,color:proprio?"#7c93ff":"#8a97b8",fontWeight:proprio?700:500}}>
               {bAtSel.txPct}% de comissão{proprio?"":" (geral)"} ⚙</button>;
-            return <div style={{display:"flex",alignItems:"center",gap:5,marginTop:4,justifyContent:"flex-end"}}>
+            return <div style={{display:"flex",alignItems:"center",gap:5,justifyContent:"flex-end"}}>
               <input type="number" min="0" max="100" step="0.5" autoFocus className="inp" style={{width:66,textAlign:"center",fontWeight:700,fontSize:13,padding:"4px 6px"}}
                 value={bAtSel.txPct}
                 onChange={e=>{const v=e.target.value===""?null:Math.max(0,Math.min(100,+e.target.value||0));setBarbs(bs=>bs.map(x=>x.id===bAtSel.id?{...x,com:v}:x));}}/>
-              <span style={{fontSize:12,fontWeight:700,color:"var(--ink-2)"}}>%</span>
+              <span style={{fontSize:12,fontWeight:700,color:"#fff"}}>%</span>
               {proprio&&<button className="bdel" title={"Voltar para a taxa geral ("+txB+"%)"} onClick={()=>setBarbs(bs=>bs.map(x=>x.id===bAtSel.id?{...x,com:null}:x))}>↺</button>}
               <button className="btn bsm" style={{padding:"4px 10px"}} onClick={()=>setEditCom(false)}>ok</button>
             </div>;
           })()}
         </div>
       </div>
+      <div style={{fontSize:12,color:"#8a97b8",marginTop:4}}>de {R(bAtSel.metaB)} de meta</div>
+      <div style={{marginTop:16}}><div style={{background:"#ffffff1a",borderRadius:4,height:8}}><div style={{height:8,borderRadius:4,width:Math.min(100,bAtSel.pctM)+"%",background:bAtSel.pctM>=100?"#4ade80":"var(--pri-lt)",transition:"width .8s"}}/></div></div>
+      <div className="g4" style={{marginTop:16}}>
+        {[{l:"Falta para a meta",v:bAtSel.faltaB===0?"✓ Meta batida":R(bAtSel.faltaB),c:bAtSel.faltaB===0?"#4ade80":"#f87171"},
+          {l:"Projeção do mês",v:R(bAtSel.projB),c:bAtSel.projB>=bAtSel.metaB?"#4ade80":"#fbbf24"},
+          {l:"Ritmo",v:(ritmoB>=0?"+":"−")+Math.abs(ritmoB).toFixed(1)+"%",c:ritmoB>=0?"#4ade80":"#f87171"},
+          {l:"Meta por dia",v:R(metaDiaB),c:"#fff"}].map((k,i)=>
+          <div key={i} style={{padding:"11px 13px",background:"#ffffff0d",border:"1px solid #ffffff14",borderRadius:11}}>
+            <div style={{fontSize:10,color:"#8a97b8",fontWeight:600,textTransform:"uppercase",letterSpacing:".06em"}}>{k.l}</div>
+            <div style={{fontSize:17,fontWeight:800,color:k.c,marginTop:4}}>{k.v}</div>
+          </div>)}
+      </div>
+    </HeroStat>
+
+    <div className="card">
       <div className="g3" style={{marginBottom:12}}>
         <CatBoxesPote b={bAtSel}/>
       </div>
@@ -2122,18 +2140,6 @@ export default function App(){
       {bAtSel.tVale>0&&<div style={{padding:"6px 10px",background:"#fef2f2",borderRadius:11,marginBottom:8,display:"flex",justifyContent:"space-between"}}><span style={{fontSize:12,fontWeight:600,color:"#dc2626"}}>💸 Vales</span><span style={{fontSize:13,fontWeight:700,color:"#dc2626"}}>-{R(bAtSel.tVale)}</span></div>}
       <div style={{padding:"8px 12px",background:"#1a1a2e",borderRadius:11,display:"flex",justifyContent:"space-between",alignItems:"center"}}><span style={{fontSize:13,fontWeight:700,color:"#fff"}}>LÍQUIDO A RECEBER</span><span style={{fontSize:18,fontWeight:800,color:"#7c93ff"}}>{R(bAtSel.cLiq)}</span></div>
       <button className="btn bsm" style={{background:"#dc2626",marginTop:10}} onClick={()=>limparTudoBarbeiro(bAtSel.id)}>🗑 Excluir tudo de {bAtSel.nome.split(" ")[0]}</button>
-    </div>
-
-    {/* ── PROJEÇÃO DO MÊS ── */}
-    <div className="card" style={{borderLeft:"4px solid "+pctColor(bAtSel.pctM)}}>
-      <Hd>🔮 Projeção do mês — {bAtSel.nome.split(" ")[0]}</Hd>
-      <div className="g3" style={{marginBottom:12}}>
-        <KPI lbl="Projeção no ritmo atual" val={R(bAtSel.projB)} cor={bAtSel.projB>=bAtSel.metaB?"#059669":"#dc2626"}/>
-        <KPI lbl="Meta do mês" val={R(bAtSel.metaB)}/>
-        <KPI lbl={bAtSel.projB>=bAtSel.metaB?"Sobra projetada":"Falta projetada"} val={R(Math.abs(bAtSel.projB-bAtSel.metaB))} cor={bAtSel.projB>=bAtSel.metaB?"#059669":"#dc2626"}/>
-      </div>
-      <PB val={bAtSel.totC} max={bAtSel.metaB} cor={pctColor(bAtSel.pctM)} pct lbl={"Realizado: "+R(bAtSel.totC)+" ("+bAtSel.pctM.toFixed(0)+"%)"} lg/>
-      <div style={{fontSize:11,color:"var(--ink-3)",marginTop:8}}>{bAtSel.faltaB>0?"Falta "+R(bAtSel.faltaB)+" para a meta — precisa de "+R(bAtSel.vPD)+"/dia nos dias que restam no mês.":"🎉 Meta do mês já batida."}</div>
     </div>
 
     <div className="g2">
@@ -2369,7 +2375,8 @@ export default function App(){
         </div>
       </>;
     })()}
-  </>}
+  </>;
+  })()}
   {(()=>{
     const CATS=[["corte","Corte"],["barba","Barba"],["cortebarba","Corte+Barba"],["acabbarba","Acab. Barba"],["pezinho","Pézinho"]];
     const linhas=barbs.map(b=>{
